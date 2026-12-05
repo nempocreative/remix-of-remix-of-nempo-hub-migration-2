@@ -23,7 +23,6 @@ function WaGlyph({ size = 24 }: { size?: number }) {
 
 export function GgsHomeServiceWaPopup() {
   const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [path] = useLocation();
   const timer = useRef<number | undefined>(undefined);
 
@@ -34,23 +33,18 @@ export function GgsHomeServiceWaPopup() {
     } catch {
       dismissed = false;
     }
-    if (dismissed) {
-      setHidden(true);
-      return;
-    }
+    // Closing the card only folds it back into the bubble; the bubble always stays.
+    if (dismissed) return;
     timer.current = window.setTimeout(() => setOpen(true), AUTO_OPEN_MS);
     return () => window.clearTimeout(timer.current);
   }, []);
 
-  if (hidden) return null;
-
   const dismiss = () => {
     setOpen(false);
-    setHidden(true);
     try {
       sessionStorage.setItem(DISMISS_KEY, '1');
     } catch {
-      // Private browsing: the popup simply stays closed for this page.
+      // Private browsing: the card may open again on the next page.
     }
   };
 
