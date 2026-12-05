@@ -25,9 +25,10 @@ for (const f of ["index.css", "homepage.css"]) {
 /* Glow & Go look (patch-theme.mjs) */
 :root { --lime: #b8f03a; }
 h1, h2, h3 { font-family: 'Montserrat', 'DM Sans', sans-serif; font-weight: 800; letter-spacing: -0.02em; }
-h1 { font-size: clamp(28px, 4vw, 44px) !important; line-height: 1.12 !important; }
-h2 { font-size: clamp(22px, 2.8vw, 34px) !important; line-height: 1.15 !important; }
-h3 { font-size: clamp(16px, 1.6vw, 20px) !important; line-height: 1.25 !important; }
+h1 { font-size: clamp(26px, 3.2vw, 36px) !important; line-height: 1.15 !important; }
+h2 { font-size: clamp(20px, 2.2vw, 28px) !important; line-height: 1.2 !important; }
+h3, h4, .ggs-crew-member-name, .clearer-why-reason-title, .ggs-deal__title, .ggs-hm__name { font-size: clamp(16px, 1.4vw, 19px) !important; line-height: 1.3 !important; }
+.ggs-crew-chip strong, .ggs-schedule__day strong, footer strong, .service-followup p { font-size: clamp(15px, 1.3vw, 18px) !important; }
 ::selection { background: var(--lime); color: #111113; }
 `;
   }
