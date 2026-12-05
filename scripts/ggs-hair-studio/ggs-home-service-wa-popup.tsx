@@ -1,6 +1,7 @@
-// Home Service WhatsApp popup: a floating WhatsApp bubble that opens a short invitation to call
-// the GGS team to the customer's home. The green button opens the shared order form (which writes
-// the WhatsApp message), the second link opens the Home Service page.
+// Home Service WhatsApp popup: a cute floating chat bubble that opens a short invitation to call
+// the GGS team to the customer's home. The bubble is a smiling mascot; the card reads like a real
+// chat message (typing dots first, then the message). The green button opens the shared order form
+// (which writes the WhatsApp message), the second link opens the Home Service page.
 // Copied into the GGS app by patch-popup-wa-home-service.mjs.
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -8,6 +9,8 @@ import { openGgsOrder } from './ggs-order-sheet';
 
 const DISMISS_KEY = 'ggs-hs-wa-popup-dismissed';
 const AUTO_OPEN_MS = 2600;
+// How long the "typing" dots show before the message appears, so the card feels like a real chat.
+const TYPING_MS = 1200;
 
 // WhatsApp glyph (Simple Icons), drawn in the current text colour.
 const WA_PATH =
@@ -21,8 +24,26 @@ function WaGlyph({ size = 24 }: { size?: number }) {
   );
 }
 
+// The GGS mascot: a smiling chat bubble with blush cheeks.
+function GgsMascot({ size = 34 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" focusable="false">
+      <path
+        d="M24 4c11 0 20 7.4 20 16.5S35 37 24 37c-2.4 0-4.7-.4-6.8-1.2L8 38l2.1-6C7 29.6 4 25.4 4 20.5 4 11.4 13 4 24 4z"
+        fill="currentColor"
+      />
+      <circle cx="17.5" cy="19.5" r="2.7" fill="#fff7fa" />
+      <circle cx="30.5" cy="19.5" r="2.7" fill="#fff7fa" />
+      <path d="M18 25.5c2.2 2.6 7.8 2.6 10 0" stroke="#fff7fa" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <circle cx="11.5" cy="24" r="3" fill="#ffd6e6" opacity=".8" />
+      <circle cx="36.5" cy="24" r="3" fill="#ffd6e6" opacity=".8" />
+    </svg>
+  );
+}
+
 export function GgsHomeServiceWaPopup() {
   const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState(false);
   const [path] = useLocation();
   const timer = useRef<number | undefined>(undefined);
 
@@ -38,6 +59,16 @@ export function GgsHomeServiceWaPopup() {
     timer.current = window.setTimeout(() => setOpen(true), AUTO_OPEN_MS);
     return () => window.clearTimeout(timer.current);
   }, []);
+
+  // The message is "typed" a moment after the card opens, like a real chat.
+  useEffect(() => {
+    if (!open) {
+      setTyped(false);
+      return;
+    }
+    const done = window.setTimeout(() => setTyped(true), TYPING_MS);
+    return () => window.clearTimeout(done);
+  }, [open]);
 
   const dismiss = () => {
     setOpen(false);
@@ -66,12 +97,13 @@ export function GgsHomeServiceWaPopup() {
         <div className="ggs-hs-wa__card" role="dialog" aria-label="Penawaran Home Service GGS">
           <div className="ggs-hs-wa__head">
             <span className="ggs-hs-wa__mark" aria-hidden="true">
-              <WaGlyph size={19} />
+              <GgsMascot size={34} />
             </span>
             <div className="ggs-hs-wa__who">
-              <strong>GGS Home Service</strong>
+              <strong>GGS Beauty 💕</strong>
               <span>
-                <i aria-hidden="true" /> Tim siap dipanggil ke rumahmu
+                <i aria-hidden="true" />
+                {typed ? 'Online — siap dipanggil ke rumahmu' : 'Sedang mengetik…'}
               </span>
             </div>
             <button type="button" className="ggs-hs-wa__close" onClick={dismiss} aria-label="Tutup penawaran Home Service">
@@ -79,19 +111,29 @@ export function GgsHomeServiceWaPopup() {
             </button>
           </div>
           <div className="ggs-hs-wa__body">
-            <p className="ggs-hs-wa__say">
-              Halo! Tim GGS Beauty bisa <strong>datang ke rumahmu</strong> — potong rambut, creambath, sampai nail art.
-              Mau dijadwalkan hari ini?
-            </p>
-            <p className="ggs-hs-wa__time">Baru saja</p>
-            <button type="button" className="ggs-hs-wa__cta" onClick={book} data-testid="ggs-hs-wa-book">
-              <WaGlyph size={18} /> Pesan via WhatsApp
-            </button>
-            {path !== '/home-service' ? (
-              <Link href="/home-service" className="ggs-hs-wa__link" onClick={dismiss} data-testid="ggs-hs-wa-page">
-                Lihat detail Home Service
-              </Link>
-            ) : null}
+            {typed ? (
+              <div className="ggs-hs-wa__thread">
+                <p className="ggs-hs-wa__say">
+                  Halo bestie! 💇‍♀️✨ Tim GGS Beauty bisa <strong>datang ke rumahmu</strong> — potong rambut,
+                  creambath, sampai nail art. Mau dijadwalkan hari ini? 💕
+                </p>
+                <p className="ggs-hs-wa__time">Baru saja</p>
+                <button type="button" className="ggs-hs-wa__cta" onClick={book} data-testid="ggs-hs-wa-book">
+                  <WaGlyph size={18} /> Mau! Pesan via WhatsApp
+                </button>
+                {path !== '/home-service' ? (
+                  <Link href="/home-service" className="ggs-hs-wa__link" onClick={dismiss} data-testid="ggs-hs-wa-page">
+                    Lihat detail Home Service ✨
+                  </Link>
+                ) : null}
+              </div>
+            ) : (
+              <p className="ggs-hs-wa__dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </p>
+            )}
           </div>
         </div>
       ) : (
@@ -102,7 +144,21 @@ export function GgsHomeServiceWaPopup() {
           aria-label="Buka penawaran Home Service GGS"
           data-testid="ggs-hs-wa-open"
         >
-          <WaGlyph size={28} />
+          <span className="ggs-hs-wa__face" aria-hidden="true">
+            <svg viewBox="0 0 40 24" width="34" height="20" focusable="false">
+              <circle cx="13" cy="10" r="2.6" fill="currentColor" />
+              <circle cx="27" cy="10" r="2.6" fill="currentColor" />
+              <path d="M13 16c2.4 2.8 11.6 2.8 14 0" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+              <circle cx="6.5" cy="14" r="3" fill="#ffd6e6" opacity=".85" />
+              <circle cx="33.5" cy="14" r="3" fill="#ffd6e6" opacity=".85" />
+            </svg>
+          </span>
+          <span className="ggs-hs-wa__badge" aria-hidden="true">
+            <WaGlyph size={13} />
+          </span>
+          <span className="ggs-hs-wa__count" aria-hidden="true">
+            1
+          </span>
         </button>
       )}
     </div>
