@@ -19,6 +19,12 @@ const GAYA = `
 .ll-cincin { position: absolute; top: 70%; left: 50%; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.18); animation: llCincin 2.2s ease-out infinite; }
 .ll-logo { position: relative; z-index: 1; width: 92px; height: 92px; }
 .ll-logo img { width: 92px; height: 92px; object-fit: contain; display: block; filter: brightness(0) invert(1); }
+/* Teks dibentuk di sini, bukan lewat kelas Tailwind, agar tetap rapi walau stylesheet utama belum termuat. */
+.ll-pesan { position: relative; z-index: 10; margin-top: 32px; min-height: 96px; width: 100%; max-width: 20rem; text-align: center; color: #fff;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.ll-pesan p { margin: 0; }
+.ll-topik { font-size: 12px; font-weight: 600; letter-spacing: .02em; opacity: .85; }
+.ll-teks { margin-top: 8px !important; font-size: 14px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .ll-isi, .ll-cincin { animation: none !important; } }
 `;
 
@@ -38,9 +44,9 @@ export function LogoLoader({ pudar = false }: { pudar?: boolean }) {
         <div className="ll-logo">
           <img src={LOGO_SRC} alt="" decoding="async" />
         </div>
-        <div className="relative z-10 mt-8 min-h-24 w-full max-w-xs text-center text-primary-foreground" aria-live="polite">
-          <p className="text-xs font-semibold">{message.topic}</p>
-          <p className="mt-2 text-sm leading-relaxed">{message.text}</p>
+        <div className="ll-pesan" aria-live="polite">
+          <p className="ll-topik">{message.topic}</p>
+          <p className="ll-teks">{message.text}</p>
         </div>
       </div>
     </div>

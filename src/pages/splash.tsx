@@ -216,7 +216,7 @@ export default function SplashScreen({ onDone }: Props) {
               willChange: "width",
             }} />
           </div>
-          <p className="min-h-12 w-full max-w-xs text-center text-xs leading-relaxed text-primary-foreground" aria-live="polite">
+          <p aria-live="polite" style={{ minHeight: 48, width: "100%", maxWidth: "20rem", margin: 0, textAlign: "center", fontSize: 12, lineHeight: 1.6, color: "#fff", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
             {loadingMessage.text}
           </p>
         </div>
