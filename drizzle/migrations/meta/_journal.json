@@ -22,6 +22,13 @@
       "when": 1796499874893,
       "tag": "0002_temp_seed_loader",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796500084934,
+      "tag": "0003_retire_temp_seed_loader",
+      "breakpoints": true
     }
   ]
 }
