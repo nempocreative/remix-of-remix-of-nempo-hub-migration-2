@@ -25,6 +25,9 @@ for (const f of ["index.css", "homepage.css"]) {
 /* Glow & Go look (patch-theme.mjs) */
 :root { --lime: #b8f03a; }
 h1, h2, h3 { font-family: 'Montserrat', 'DM Sans', sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+h1 { font-size: clamp(28px, 4vw, 44px) !important; line-height: 1.12 !important; }
+h2 { font-size: clamp(22px, 2.8vw, 34px) !important; line-height: 1.15 !important; }
+h3 { font-size: clamp(16px, 1.6vw, 20px) !important; line-height: 1.25 !important; }
 ::selection { background: var(--lime); color: #111113; }
 `;
   }
