@@ -15,6 +15,13 @@
       "when": 1796533906904,
       "tag": "0001_seed_loader_use_body_column",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796533934582,
+      "tag": "0002_drop_seed_loader_helper",
+      "breakpoints": true
     }
   ]
 }
