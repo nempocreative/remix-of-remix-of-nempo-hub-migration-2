@@ -1,1 +1,0 @@
-DROP FUNCTION IF EXISTS public._run_seed_loader();
