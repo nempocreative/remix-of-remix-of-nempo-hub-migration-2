@@ -1,6 +1,7 @@
 # Migration roadmap — Nempo.id (remix of garut-migration-hub-5)
 
 ## Current requests
+- [ ] Deploy Vercel dengan Vercel Blob: pemilik mengonfirmasi Blob Private belum dibuat/dihubungkan (2026-12-06). Audit 2026-12-06: 908 media ter-track dan valid; 24 pointer diunggah ulang ke proyek ini, semua URL baru merespons 200 dan checksum cocok; akses anonim ke `site_settings`/`team_private_details` dicabut dan tes integrasi lulus; empat halaman utama serta login/unduh backup GGS berhasil tanpa error; build OK. Setelah pemilik membuat Blob dan redeploy, pulihkan backup GGS lalu verifikasi status penyimpanan menunjukkan Vercel Blob. Blob hanya untuk GGS; database situs lain tetap memakai backend yang sudah dikonfigurasi.
 - [x] Remove all star icons from the GGS WhatsApp popup; browser checks at 390/1280px confirm no stars and working hide/reopen.
 - [x] Audit Vercel readiness (2026-12-06): all 889 local photos/icons are tracked, decode successfully, and all 24 archive pointers have bundled originals; eight public/GGS pages at 390/1280px load their images without runtime errors. 208 GGS/archive tests and 24 focused media/storage tests pass; preview build OK.
       Live Vercel deployment remains unverified: no deployment access or current URL supplied. GitHub contains code/media, not current Cloud records. Preview has 3 GGS settings and 0 sales; a new private Blob store starts empty and needs an admin Backup data export/restore to preserve settings and booking data. Whole-site Nempo database access must be configured separately; Blob only replaces GGS storage. RAKSA_SITE_PASSWORD is absent in preview. No data was changed, deleted, or moved during this audit.
@@ -73,7 +74,7 @@
 - [x] Enabled email/password sign-in; shared admin and team accounts provisioned through the existing login flows.
 - [x] Home, /admin, and /team opened in the browser; both sign-ins reached their workspaces without runtime errors.
 - [x] Regenerated external setup SQL from the connected database catalog.
-- [ ] Compare the team page with https://www.nempogarut.com/team and correct deployment-specific differences that can be reproduced.
+- [x] Compare the team page with https://www.nempogarut.com/team and correct deployment-specific differences that can be reproduced; deployed desktop/phone look checks pass.
 
 ## Simple GGS storage for GitHub + Vercel
 - [x] Removed EO package-price note and verified at 390/890/1280px; existing deployed-site desktop/phone checks passed. New EO removal reaches Vercel after owner redeploys.

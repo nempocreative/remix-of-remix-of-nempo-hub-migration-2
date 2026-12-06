@@ -22,6 +22,20 @@
       "when": 1796533934582,
       "tag": "0002_drop_seed_loader_helper",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796534951664,
+      "tag": "0003_protect_private_site_and_team_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796535092364,
+      "tag": "0004_refresh_media_archive_project_links",
+      "breakpoints": true
     }
   ]
 }

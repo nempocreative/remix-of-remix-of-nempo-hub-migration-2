@@ -120,6 +120,15 @@ describe("repository completeness for git sync", () => {
     expect(missing.map((entry) => entry.filename)).toEqual([]);
   });
 
+  it("seeds the same media archive that is bundled in the repository", () => {
+    const sql = readFileSync(path.join(ROOT, "database/restore-after-remix.sql"), "utf8");
+    const match = sql.match(/insert into public\.media_archive \(id, manifest, updated_at\)\s*values \('media-archive', '((?:[^']|'')*)'::jsonb, now\(\)\)/);
+    expect(match).not.toBeNull();
+    const seeded = JSON.parse(match![1]!.replace(/''/g, "'"));
+    const bundled = JSON.parse(readFileSync(path.join(ROOT, "src/data/media-archive.json"), "utf8"));
+    expect(seeded).toEqual(bundled);
+  });
+
   it("holds no tracked file that GitHub or Lovable would reject", () => {
     const oversized = [...tracked]
       .filter((file) => existsSync(path.join(ROOT, file)))

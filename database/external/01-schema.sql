@@ -10,7 +10,11 @@ SET search_path = public, extensions;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'public' AND t.typname = 'app_role') THEN CREATE TYPE public."app_role" AS ENUM ('admin'); END IF; END $$;
 ALTER TYPE public."app_role" ADD VALUE IF NOT EXISTS 'admin';
 
--- 2. Tables (48)
+-- 2. Tables (49)
+CREATE TABLE IF NOT EXISTS public."_seed_loader" (
+  "id" integer DEFAULT nextval('_seed_loader_id_seq'::regclass) NOT NULL,
+  "body" text NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public."admin_allowlist" (
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "email" text NOT NULL,
@@ -580,6 +584,8 @@ CREATE TABLE IF NOT EXISTS public."yearbook_photo_submissions" (
 );
 
 -- 3. Columns missing from tables that already existed
+ALTER TABLE public."_seed_loader" ADD COLUMN IF NOT EXISTS "id" integer DEFAULT nextval('_seed_loader_id_seq'::regclass) NOT NULL;
+ALTER TABLE public."_seed_loader" ADD COLUMN IF NOT EXISTS "body" text;
 ALTER TABLE public."admin_allowlist" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."admin_allowlist" ADD COLUMN IF NOT EXISTS "email" text;
 ALTER TABLE public."admin_allowlist" ADD COLUMN IF NOT EXISTS "note" text;
@@ -1052,7 +1058,8 @@ ALTER TABLE public."yearbook_photo_submissions" ADD COLUMN IF NOT EXISTS "sender
 ALTER TABLE public."yearbook_photo_submissions" ADD COLUMN IF NOT EXISTS "status" text DEFAULT 'pending'::text NOT NULL;
 ALTER TABLE public."yearbook_photo_submissions" ADD COLUMN IF NOT EXISTS "storage_path" text;
 
--- 4. Keys and checks (66)
+-- 4. Keys and checks (67)
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = '_seed_loader_pkey' AND conrelid = 'public."_seed_loader"'::regclass) THEN ALTER TABLE public."_seed_loader" ADD CONSTRAINT "_seed_loader_pkey" PRIMARY KEY (id); END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'admin_allowlist_pkey' AND conrelid = 'public."admin_allowlist"'::regclass) THEN ALTER TABLE public."admin_allowlist" ADD CONSTRAINT "admin_allowlist_pkey" PRIMARY KEY (email); END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'banners_pkey' AND conrelid = 'public."banners"'::regclass) THEN ALTER TABLE public."banners" ADD CONSTRAINT "banners_pkey" PRIMARY KEY (id); END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'berita_pkey' AND conrelid = 'public."berita"'::regclass) THEN ALTER TABLE public."berita" ADD CONSTRAINT "berita_pkey" PRIMARY KEY (id); END IF; END $$;
@@ -1143,9 +1150,7 @@ CREATE OR REPLACE FUNCTION public.cek_donasi_bibit(_kode text)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$
-  SELECT * FROM public.donasi_bibit WHERE kode = _kode LIMIT 1;
-$function$;
+AS $function$ SELECT * FROM public.donasi_bibit WHERE kode = _kode LIMIT 1; $function$;
 REVOKE ALL ON FUNCTION public."cek_donasi_bibit"(_kode text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public."cek_donasi_bibit"(_kode text) TO anon, authenticated, service_role;
 
@@ -1240,11 +1245,7 @@ CREATE OR REPLACE FUNCTION public.is_team_manager()
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$ SELECT EXISTS (
-  SELECT 1 FROM public.team_access_roles r
-  JOIN public.team_members m USING (user_id)
-  WHERE r.user_id = auth.uid() AND r.role = 'manager' AND m.active
-) $function$;
+AS $function$ SELECT EXISTS (SELECT 1 FROM public.team_access_roles r JOIN public.team_members m USING (user_id) WHERE r.user_id = auth.uid() AND r.role = 'manager' AND m.active) $function$;
 REVOKE ALL ON FUNCTION public."is_team_manager"() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public."is_team_manager"() TO authenticated, service_role;
 
@@ -1284,18 +1285,11 @@ CREATE OR REPLACE FUNCTION public.peringkat_donasi_bibit(_batas integer DEFAULT 
  SET search_path TO 'public'
 AS $function$
   WITH per_donor AS (
-    SELECT d.nama,
-           sum(d.jumlah) AS jumlah,
-           count(*) AS donasi,
-           max(d.dibuat) AS terakhir
-    FROM public.donasi_bibit d
-    GROUP BY d.nama
+    SELECT d.nama, sum(d.jumlah) AS jumlah, count(*) AS donasi, max(d.dibuat) AS terakhir
+    FROM public.donasi_bibit d GROUP BY d.nama
   )
   SELECT row_number() OVER (ORDER BY pd.jumlah DESC, pd.terakhir ASC)::bigint,
-         public.mask_nama(pd.nama),
-         pd.jumlah::bigint,
-         pd.donasi::bigint,
-         to_char(pd.terakhir, 'YYYY-MM-DD')
+         public.mask_nama(pd.nama), pd.jumlah::bigint, pd.donasi::bigint, to_char(pd.terakhir, 'YYYY-MM-DD')
   FROM per_donor pd
   ORDER BY pd.jumlah DESC, pd.terakhir ASC
   LIMIT GREATEST(1, COALESCE(_batas, 10));
@@ -1356,10 +1350,7 @@ CREATE OR REPLACE FUNCTION public.ringkasan_donasi_bibit()
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-  SELECT coalesce(sum(d.jumlah),0)::bigint,
-         count(*)::bigint,
-         count(DISTINCT d.nama)::bigint
-  FROM public.donasi_bibit d;
+  SELECT coalesce(sum(d.jumlah),0)::bigint, count(*)::bigint, count(DISTINCT d.nama)::bigint FROM public.donasi_bibit d;
 $function$;
 REVOKE ALL ON FUNCTION public."ringkasan_donasi_bibit"() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public."ringkasan_donasi_bibit"() TO anon, authenticated, service_role;
@@ -1407,6 +1398,7 @@ DROP TRIGGER IF EXISTS "on_auth_user_confirmed_grant_admin" ON auth."users";
 CREATE TRIGGER on_auth_user_confirmed_grant_admin AFTER INSERT OR UPDATE OF email_confirmed_at ON auth.users FOR EACH ROW EXECUTE FUNCTION grant_allowlisted_admin();
 
 -- 8. Row-level security and access rules
+ALTER TABLE public."_seed_loader" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public."admin_allowlist" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public."banners" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public."berita" ENABLE ROW LEVEL SECURITY;
@@ -1472,7 +1464,7 @@ CREATE POLICY "Admins read applications" ON public."community_applications" AS P
 DROP POLICY IF EXISTS "Admins update applications" ON public."community_applications";
 CREATE POLICY "Admins update applications" ON public."community_applications" AS PERMISSIVE FOR UPDATE TO authenticated USING (has_role(auth.uid(), 'admin'::app_role)) WITH CHECK (has_role(auth.uid(), 'admin'::app_role));
 DROP POLICY IF EXISTS "Anyone can apply" ON public."community_applications";
-CREATE POLICY "Anyone can apply" ON public."community_applications" AS PERMISSIVE FOR INSERT TO anon, authenticated WITH CHECK ((((char_length(btrim(full_name)) >= 3) AND (char_length(btrim(full_name)) <= 100)) AND (char_length(email) <= 255) AND (email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'::text) AND ((char_length(whatsapp) >= 9) AND (char_length(whatsapp) <= 16)) AND (whatsapp ~ '^[0-9+[:space:]-]+$'::text) AND (interest = ANY (ARRAY['Designer'::text, 'Web Developer'::text, 'Content Creator'::text, 'Videografer dan Fotographer'::text, 'Marketing'::text, 'Event Management'::text])) AND (origin_type IS NOT NULL) AND (origin_type = ANY (ARRAY['Sekolah'::text, 'Kuliah'::text, 'Umum'::text])) AND (char_length(COALESCE(origin_name, ''::text)) <= 150) AND ((origin_type = 'Umum'::text) OR (char_length(btrim(COALESCE(origin_name, ''::text))) > 0)) AND (char_length(COALESCE(hobby, ''::text)) <= 200) AND (char_length(COALESCE(reason, ''::text)) <= 1000)));
+CREATE POLICY "Anyone can apply" ON public."community_applications" AS PERMISSIVE FOR INSERT TO anon, authenticated WITH CHECK (((char_length(btrim(full_name)) >= 3) AND (char_length(btrim(full_name)) <= 100) AND (char_length(email) <= 255) AND (email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'::text) AND ((char_length(whatsapp) >= 9) AND (char_length(whatsapp) <= 16)) AND (whatsapp ~ '^[0-9+[:space:]-]+$'::text) AND (interest = ANY (ARRAY['Designer'::text, 'Web Developer'::text, 'Content Creator'::text, 'Videografer dan Fotographer'::text, 'Marketing'::text, 'Event Management'::text])) AND (origin_type IS NOT NULL) AND (origin_type = ANY (ARRAY['Sekolah'::text, 'Kuliah'::text, 'Umum'::text])) AND (char_length(COALESCE(origin_name, ''::text)) <= 150) AND ((origin_type = 'Umum'::text) OR (char_length(btrim(COALESCE(origin_name, ''::text))) > 0)) AND (char_length(COALESCE(hobby, ''::text)) <= 200) AND (char_length(COALESCE(reason, ''::text)) <= 1000)));
 DROP POLICY IF EXISTS "Admins manage digital_services" ON public."digital_services";
 CREATE POLICY "Admins manage digital_services" ON public."digital_services" AS PERMISSIVE FOR ALL TO authenticated USING (has_role(auth.uid(), 'admin'::app_role)) WITH CHECK (has_role(auth.uid(), 'admin'::app_role));
 DROP POLICY IF EXISTS "Public can read digital_services" ON public."digital_services";
@@ -1509,8 +1501,8 @@ DROP POLICY IF EXISTS "Admins manage media archive" ON public."media_archive";
 CREATE POLICY "Admins manage media archive" ON public."media_archive" AS PERMISSIVE FOR ALL TO authenticated USING (has_role(auth.uid(), 'admin'::app_role)) WITH CHECK (has_role(auth.uid(), 'admin'::app_role));
 DROP POLICY IF EXISTS "Admins manage page content" ON public."page_content";
 CREATE POLICY "Admins manage page content" ON public."page_content" AS PERMISSIVE FOR ALL TO authenticated USING (has_role(auth.uid(), 'admin'::app_role)) WITH CHECK (has_role(auth.uid(), 'admin'::app_role));
-DROP POLICY IF EXISTS "Public can read page content" ON public."page_content";
-CREATE POLICY "Public can read page content" ON public."page_content" AS PERMISSIVE FOR SELECT TO anon, authenticated USING (true);
+DROP POLICY IF EXISTS "Public can read page_content" ON public."page_content";
+CREATE POLICY "Public can read page_content" ON public."page_content" AS PERMISSIVE FOR SELECT TO anon, authenticated USING (true);
 DROP POLICY IF EXISTS "Admins manage partners" ON public."partners";
 CREATE POLICY "Admins manage partners" ON public."partners" AS PERMISSIVE FOR ALL TO authenticated USING (has_role(auth.uid(), 'admin'::app_role)) WITH CHECK (has_role(auth.uid(), 'admin'::app_role));
 DROP POLICY IF EXISTS "Public can read partners" ON public."partners";
@@ -1518,7 +1510,7 @@ CREATE POLICY "Public can read partners" ON public."partners" AS PERMISSIVE FOR 
 DROP POLICY IF EXISTS "Admins manage partnership proposals" ON public."partnership_proposals";
 CREATE POLICY "Admins manage partnership proposals" ON public."partnership_proposals" AS PERMISSIVE FOR ALL TO authenticated USING (has_role(auth.uid(), 'admin'::app_role)) WITH CHECK (has_role(auth.uid(), 'admin'::app_role));
 DROP POLICY IF EXISTS "Anyone can propose a partnership" ON public."partnership_proposals";
-CREATE POLICY "Anyone can propose a partnership" ON public."partnership_proposals" AS PERMISSIVE FOR INSERT TO anon, authenticated WITH CHECK ((((char_length(btrim(brand_name)) >= 2) AND (char_length(btrim(brand_name)) <= 120)) AND ((char_length(btrim(contact_name)) >= 2) AND (char_length(btrim(contact_name)) <= 100)) AND (char_length(email) <= 255) AND (email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'::text) AND ((char_length(whatsapp) >= 9) AND (char_length(whatsapp) <= 16)) AND (whatsapp ~ '^[0-9+[:space:]-]+$'::text) AND (brand_category = ANY (ARRAY['Kuliner & F&B'::text, 'Kopi & Cafe'::text, 'Fashion & Apparel'::text, 'Kosmetik & Perawatan'::text, 'Ritel & UMKM'::text, 'Teknologi & Aplikasi'::text, 'Pendidikan & Sekolah'::text, 'Instansi & Pemerintah'::text, 'Media & Televisi'::text, 'Lainnya'::text])) AND ((char_length(btrim(collaboration_types)) >= 2) AND (char_length(btrim(collaboration_types)) <= 300)) AND (NOT (EXISTS ( SELECT 1
+CREATE POLICY "Anyone can propose a partnership" ON public."partnership_proposals" AS PERMISSIVE FOR INSERT TO anon, authenticated WITH CHECK (((char_length(btrim(brand_name)) >= 2) AND (char_length(btrim(brand_name)) <= 120) AND ((char_length(btrim(contact_name)) >= 2) AND (char_length(btrim(contact_name)) <= 100)) AND (char_length(email) <= 255) AND (email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'::text) AND ((char_length(whatsapp) >= 9) AND (char_length(whatsapp) <= 16)) AND (whatsapp ~ '^[0-9+[:space:]-]+$'::text) AND (brand_category = ANY (ARRAY['Kuliner & F&B'::text, 'Kopi & Cafe'::text, 'Fashion & Apparel'::text, 'Kosmetik & Perawatan'::text, 'Ritel & UMKM'::text, 'Teknologi & Aplikasi'::text, 'Pendidikan & Sekolah'::text, 'Instansi & Pemerintah'::text, 'Media & Televisi'::text, 'Lainnya'::text])) AND ((char_length(btrim(collaboration_types)) >= 2) AND (char_length(btrim(collaboration_types)) <= 300)) AND (NOT (EXISTS ( SELECT 1
    FROM unnest(string_to_array(partnership_proposals.collaboration_types, ','::text)) picked(item)
   WHERE (btrim(picked.item) <> ALL (ARRAY['Sponsorship acara'::text, 'Sponsorship produk'::text, 'Booth & stand'::text, 'Kerja sama konten'::text, 'Media partner'::text, 'Hadiah & doorprize'::text, 'Lainnya'::text]))))) AND ((budget_range IS NULL) OR (budget_range = ANY (ARRAY['Belum ditentukan'::text, 'Barter produk / jasa'::text, 'Di bawah Rp 5 juta'::text, 'Rp 5 – 15 juta'::text, 'Rp 15 – 30 juta'::text, 'Di atas Rp 30 juta'::text]))) AND (char_length(COALESCE(message, ''::text)) <= 1500) AND (status = 'diajukan'::text)));
 DROP POLICY IF EXISTS "Admins manage penginapan" ON public."penginapan";
@@ -1686,6 +1678,7 @@ CREATE POLICY "Team members manage team documents" ON storage."objects" AS PERMI
 
 -- 9. Table permissions: only what an access rule can use; tables without a rule stay server-only
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON TABLE public."_seed_loader" TO service_role;
 GRANT ALL ON TABLE public."admin_allowlist" TO service_role;
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public."admin_allowlist" TO authenticated;
 GRANT ALL ON TABLE public."banners" TO service_role;
