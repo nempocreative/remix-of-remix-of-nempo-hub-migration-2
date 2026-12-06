@@ -1,5 +1,10 @@
 # Migration roadmap — Nempo.id (remix of garut-migration-hub-5)
 
+## Current requests
+- [x] Remove all star icons from the GGS WhatsApp popup; browser checks at 390/1280px confirm no stars and working hide/reopen.
+- [x] Audit Vercel readiness (2026-12-06): all 889 local photos/icons are tracked, decode successfully, and all 24 archive pointers have bundled originals; eight public/GGS pages at 390/1280px load their images without runtime errors. 208 GGS/archive tests and 24 focused media/storage tests pass; preview build OK.
+      Live Vercel deployment remains unverified: no deployment access or current URL supplied. GitHub contains code/media, not current Cloud records. Preview has 3 GGS settings and 0 sales; a new private Blob store starts empty and needs an admin Backup data export/restore to preserve settings and booking data. Whole-site Nempo database access must be configured separately; Blob only replaces GGS storage. RAKSA_SITE_PASSWORD is absent in preview. No data was changed, deleted, or moved during this audit.
+
 ## Done
 - [x] Code migrated: routes, components, apps, assets, styles
 - [x] Lovable Cloud enabled; 24 content tables created with row-level security and access grants

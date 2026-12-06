@@ -114,7 +114,7 @@ export function GgsHomeServiceWaPopup() {
             {typed ? (
               <div className="ggs-hs-wa__thread">
                 <p className="ggs-hs-wa__say">
-                  Halo bestie! 💇‍♀️✨ Tim GGS Beauty bisa <strong>datang ke rumahmu</strong> — potong rambut,
+                  Halo bestie! 💇‍♀️ Tim GGS Beauty bisa <strong>datang ke rumahmu</strong> — potong rambut,
                   creambath, sampai nail art. Mau dijadwalkan hari ini? 💕
                 </p>
                 <p className="ggs-hs-wa__time">Baru saja</p>
@@ -123,7 +123,7 @@ export function GgsHomeServiceWaPopup() {
                 </button>
                 {path !== '/home-service' ? (
                   <Link href="/home-service" className="ggs-hs-wa__link" onClick={dismiss} data-testid="ggs-hs-wa-page">
-                    Lihat detail Home Service ✨
+                    Lihat detail Home Service
                   </Link>
                 ) : null}
               </div>
