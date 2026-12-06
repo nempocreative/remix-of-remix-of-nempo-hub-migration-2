@@ -1984,6 +1984,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _run_seed_loader: { Args: Record<PropertyKey, never>; Returns: string }
       cek_donasi_bibit: {
         Args: { _kode: string }
         Returns: {

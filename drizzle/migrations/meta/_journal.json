@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796533876300,
+      "tag": "0000_seed_loader_for_remix",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796533906904,
+      "tag": "0001_seed_loader_use_body_column",
+      "breakpoints": true
+    }
+  ]
 }
